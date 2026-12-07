@@ -11,6 +11,7 @@ Mental Math vendors the following bytes from [design-system-ASK at 9602e216](htt
 | `surface-cta.css` | `public/ds/surface-cta.css` | `42bda0503a7f218fa74dac9cb047a2b35bf8af9992f599c4bffde9e46ef2985b` |
 | `patterns/surface-shell/surface-shell.css` | `public/ds/patterns/surface-shell/surface-shell.css` | `2c9bbe388396f88198a08140758832ec09452a68addacce49f275728343559d3` |
 | `patterns/surface-shell/surface-shell.js` | `public/ds/patterns/surface-shell/surface-shell.js` | `a69b9de1d5b316ab8ee37f2670f61284dac5f84be2ba43c522bdc2e2d6f8d5e9` |
+| `patterns/surface-shell/surface-shell.template.html` | `public/ds/patterns/surface-shell/surface-shell.template.html` | `9fab10a625cec1e0764f16ec40affe4b26a8333aefcb45f470b1623c338ee9f0` |
 | `assets/logo-ASK-white.png` | `public/ds/assets/logo-ASK-white.png` | `ae791a21988e0617637a7be4009d594be1ffd93fb0307a8ac1726944e109a698` |
 | `assets/logo-ASK-lavender-ASK.png` | `public/ds/assets/logo-ASK-lavender-ASK.png` | `cf6cec665427e278ae620d4eaf4f5b224286ad265a53432893661b2b17387d76` |
 | `fonts/InterVariable.woff2` | `public/ds/fonts/InterVariable.woff2` | `693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3` |
