@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mental Math // ASK</title>
+  <meta name="description" content="Practice precise arithmetic and estimation in timed or untimed rounds. Track speed and accuracy in this browser.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://mental-math.a-s-k.studio/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="alternate icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ASK">
+  <meta property="og:title" content="Mental Math // ASK">
+  <meta property="og:description" content="Practice precise arithmetic and estimation in timed or untimed rounds.">
+  <meta property="og:url" content="https://mental-math.a-s-k.studio/">
+  <meta property="og:image" content="https://mental-math.a-s-k.studio/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mental Math (ASK), an arithmetic and estimation practice tool.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mental Math // ASK">
+  <meta name="twitter:description" content="Practice precise arithmetic and estimation in timed or untimed rounds.">
+  <meta name="twitter:image" content="https://mental-math.a-s-k.studio/og-image.png">
+  <meta name="twitter:image:alt" content="Mental Math (ASK), an arithmetic and estimation practice tool.">
+  <link rel="stylesheet" href="./ds/colors_and_type.css">
+  <link rel="stylesheet" href="./ds/surface-action.css">
+  <link rel="stylesheet" href="./ds/surface-cta.css">
+  <link rel="stylesheet" href="./ds/surface-input.css">
+  <link rel="stylesheet" href="./ds/surface-panel.css">
+  <link rel="stylesheet" href="./ds/patterns/surface-shell/surface-shell.css">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div class="surface mm-shell">
+    <header class="surface-head">
+      <div class="surface-head-main">
+        <a class="surface-mark" href="https://a-s-k.studio/" aria-label="ASK home">
+          <img class="surface-mark-light" src="./ds/assets/logo-ASK-white.png" width="2160" height="974" alt="" aria-hidden="true">
+          <img class="surface-mark-dark" src="./ds/assets/logo-ASK-lavender-ASK.png" width="2160" height="974" alt="" aria-hidden="true">
+        </a>
+        <nav class="surface-breadcrumb" aria-label="Breadcrumb">
+          <h1 class="surface-title"><a class="org" href="https://a-s-k.studio/">ASK</a> <span class="sep" aria-hidden="true">//</span> <a href="https://a-s-k.studio/apex-solar-kiss/">apex solar kiss</a> <span class="sep" aria-hidden="true">//</span> <span class="page" aria-current="page">Mental Math</span></h1>
+        </nav>
+        <p class="surface-lede">Practice precise arithmetic and estimation. Track your speed and accuracy over time.</p>
+      </div>
+    </header>
+    <hr class="surface-rule">
+
+    <main class="surface-payload mm-main" id="practice">
+      <noscript><p class="surface-panel">Enable JavaScript to run a practice round in this browser.</p></noscript>
+      <p class="mm-fixture" id="fixture-note" hidden>Review fixture active. The first question is fixed for this round.</p>
+      <p class="mm-sr-only" id="announcements" role="status" aria-atomic="true"></p>
+
+      <section class="surface-panel mm-panel mm-setup" id="setup" aria-labelledby="setup-heading">
+        <header class="mm-panel-head">
+          <h2 id="setup-heading" tabindex="-1">Set up a round</h2>
+        </header>
+        <form id="settings">
+          <div class="mm-settings-grid">
+            <div class="mm-setting-column">
+              <fieldset>
+                <legend>Accuracy</legend>
+                <div class="mm-choices">
+                  <label class="surface-choice-label"><input type="radio" name="mode" value="precise" checked><span class="surface-choice">Precise</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="mode" value="estimation" aria-describedby="estimation-rule"><span class="surface-choice">Estimation</span></label>
+                </div>
+                <p class="mm-setting-hint" id="estimation-rule">Estimates within ±20% count as correct.</p>
+              </fieldset>
+              <fieldset>
+                <legend>Problem type</legend>
+                <div class="mm-choices">
+                  <label class="surface-choice-label"><input type="radio" name="operation" value="addition"><span class="surface-choice">Addition</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="operation" value="subtraction"><span class="surface-choice">Subtraction</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="operation" value="multiplication" checked><span class="surface-choice">Multiplication</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="operation" value="division"><span class="surface-choice">Division</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="operation" value="percents"><span class="surface-choice">Percents</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="operation" value="random"><span class="surface-choice">Random</span></label>
+                </div>
+              </fieldset>
+            </div>
+            <div class="mm-setting-column">
+              <fieldset>
+                <legend>Difficulty</legend>
+                <div class="mm-choices">
+                  <label class="surface-choice-label"><input type="radio" name="difficulty" value="easy"><span class="surface-choice">Easy</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="difficulty" value="medium" checked><span class="surface-choice">Medium</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="difficulty" value="hard"><span class="surface-choice">Hard</span></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Duration</legend>
+                <div class="mm-choices">
+                  <label class="surface-choice-label"><input type="radio" name="duration" value="1"><span class="surface-choice">1 min</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="duration" value="3" checked><span class="surface-choice">3 min</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="duration" value="5"><span class="surface-choice">5 min</span></label>
+                  <label class="surface-choice-label"><input type="radio" name="duration" value="untimed"><span class="surface-choice">Untimed</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+          <div class="mm-setup-footer">
+            <button class="surface-cta surface-cta--primary surface-attention-edge" id="start" type="submit" disabled>Start</button>
+            <p class="mm-setting-hint">Pause or finish at any time.</p>
+          </div>
+        </form>
+      </section>
+
+      <section class="surface-panel mm-panel mm-round" id="round" aria-labelledby="round-heading" hidden>
+        <header class="mm-round-head">
+          <div class="mm-round-title">
+            <h2 id="round-heading">Practice</h2>
+            <p class="mm-round-settings" id="round-settings"></p>
+          </div>
+          <div class="mm-clock">
+            <span id="clock-label">Time left</span>
+            <span id="clock" role="timer" aria-labelledby="clock-label" aria-live="off">3:00</span>
+          </div>
+        </header>
+        <div id="running" class="mm-stage">
+          <div class="mm-prompt-wrap">
+            <p class="mm-question-number" id="question-number"></p>
+            <p class="mm-question" id="question"></p>
+          </div>
+          <form id="answer-form" class="mm-answer" novalidate>
+            <label for="answer" class="mm-answer-label">Your answer</label>
+            <div class="mm-answer-entry">
+              <input class="surface-input surface-attention-edge" type="text" id="answer" inputmode="decimal" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="question answer-help" aria-errormessage="answer-error">
+              <button class="surface-action" id="submit" type="submit">Submit</button>
+            </div>
+            <div class="mm-answer-options">
+              <div class="mm-suffixes" role="group" aria-label="Number shortcuts">
+                <button class="surface-action surface-action--secondary" type="button" data-suffix="k" aria-label="Use thousands suffix k">k</button>
+                <button class="surface-action surface-action--secondary" type="button" data-suffix="m" aria-label="Use millions suffix m">m</button>
+                <button class="surface-action surface-action--secondary" type="button" data-suffix="b" aria-label="Use billions suffix b">b</button>
+              </div>
+              <p class="mm-setting-hint" id="answer-help">Use k, m or b for thousands, millions or billions.</p>
+            </div>
+            <p class="mm-field-message" id="answer-error" hidden></p>
+          </form>
+          <div class="mm-feedback" id="feedback" hidden></div>
+        </div>
+        <div id="paused" class="mm-stage mm-pause-stage" hidden>
+          <p>Take a moment. Resume when you’re ready.</p>
+        </div>
+        <div class="mm-round-footer">
+          <button class="surface-action surface-action--secondary" id="skip" type="button">Skip</button>
+          <button class="surface-action" id="pause" type="button">Pause</button>
+          <button class="surface-cta surface-cta--primary surface-attention-edge" id="resume" type="button" hidden>Resume</button>
+          <button class="surface-action surface-action--secondary" id="finish" type="button">Finish round</button>
+        </div>
+      </section>
+
+      <section class="surface-panel mm-panel mm-results" id="results" aria-labelledby="results-heading" hidden>
+        <header class="mm-panel-head">
+          <h2 id="results-heading" tabindex="-1">Round results</h2>
+          <p id="results-label"></p>
+        </header>
+        <dl class="mm-scores">
+          <div><dt>Accuracy</dt><dd id="score-accuracy"></dd></div>
+          <div><dt>Questions/min</dt><dd id="score-speed"></dd></div>
+          <div><dt>Correct/min</dt><dd id="score-correct-speed"></dd></div>
+        </dl>
+        <dl class="mm-counts" id="results-counts"></dl>
+        <p class="mm-result-timing" id="results-timing"></p>
+        <p class="mm-storage-message" id="storage-message" hidden></p>
+        <div class="mm-result-actions">
+          <button class="surface-cta surface-cta--primary surface-attention-edge" id="replay" type="button">Try again</button>
+          <button class="surface-action surface-action--secondary" id="change-settings" type="button">Change settings</button>
+        </div>
+        <details class="mm-review">
+          <summary>Review this round</summary>
+          <p class="mm-setting-hint">Reloading keeps round summaries. This question-by-question review is available until you leave the result.</p>
+          <ol id="question-review"></ol>
+        </details>
+      </section>
+
+      <section class="mm-history" id="history" aria-labelledby="history-heading">
+        <header class="mm-history-head">
+          <div>
+            <h2 id="history-heading" tabindex="-1">Recent rounds</h2>
+            <p id="history-intro">Up to ten round summaries are kept in this browser.</p>
+          </div>
+          <button class="surface-action surface-action--secondary" id="reset-history" type="button" hidden>Clear history</button>
+        </header>
+        <div class="mm-clear-prompt" id="clear-prompt" hidden>
+          <p>Clear the round summaries in this browser?</p>
+          <div class="mm-inline-actions">
+            <button class="surface-action" id="confirm-clear" type="button">Clear</button>
+            <button class="surface-action surface-action--secondary" id="cancel-clear" type="button">Cancel</button>
+          </div>
+        </div>
+        <p id="history-message" class="mm-storage-message" hidden></p>
+        <p id="history-empty">Your completed and early-ended rounds will appear here.</p>
+        <p id="history-best" class="mm-best" hidden></p>
+        <ol id="history-list" class="mm-history-list"></ol>
+      </section>
+    </main>
+    <footer class="surface-footer">
+      <a class="surface-action surface-action--secondary" href="https://design-system.a-s-k.studio/">Design system</a>
+    </footer>
+    <template class="surface-nav-source">
+      <p class="surface-nav-utilities"><a class="surface-action surface-action--secondary" href="https://design-system.a-s-k.studio/">Design system</a></p>
+    </template>
+  </div>
+  <script src="./ds/patterns/surface-shell/surface-shell.js"></script>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

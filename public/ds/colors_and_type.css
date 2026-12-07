@@ -1,0 +1,404 @@
+/* =========================================================================
+   ASK Design System — Foundational tokens
+
+   Source of truth: ASK's canonical `visual-identity-system.md`.
+   This file is a downstream implementation of that spec. When the two
+   disagree, the canonical file wins.
+
+   Type: Inter for interface + display; JetBrains Mono for code, technical
+   and tabular data. Contrast is weight, not size.
+   Color: two diagonal gradients, a core identity set, with sanctioned surface,
+   UI accents (2) and emphasis accents (3, sparing).
+   ========================================================================= */
+
+/* =========================================================================
+   Tier model (internal organization)
+
+   Tokens below are organized into three internally-demarcated zones so
+   future ASK-family instances can extract cleanly:
+
+     TIER 1 — Foundation (identity-free, reusable)
+       spacing, type scale, motion, radii, semantic role tokens, the
+       light/dark gradient mechanism. Reusable beyond ASK; no identity bound.
+
+     TIER 2 — ASK design language (family DNA, inheritable)
+       palette values, lavender-ASK (#D4C6E1) named color, the two specific
+       45deg gradient stops, Inter + JetBrains Mono type choices. Inheritable
+       by ASK-family child instances. The --ask-* variable prefix is the
+       canonical implementation namespace for these Tier 2 tokens; it travels
+       with Tier 2 by reference and does not itself create Tier 3 identity.
+
+     TIER 3 — ASK instance identity (NOT inherited by children)
+       ASK's Tier 3 consists of the ASK name and logo-ASK wordmark
+       (in assets/, not this file). The file header above identifies the
+       owner carrier for provenance; it is not child-instance identity.
+       Child ASK-family instances supply their own Tier 3.
+
+   Section comments below mark which tier each block belongs to. Do not fuse
+   Tier 2 values into Tier 1 primitives or bleed Tier 3 into Tier 2.
+   ========================================================================= */
+
+/* ==== TIER 2 — Type choices (Inter, JetBrains Mono) ==== */
+
+@font-face {
+  font-family: 'Inter';
+  src: url('fonts/InterVariable.woff2') format('woff2-variations'),
+       url('fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('fonts/InterVariable-Italic.woff2') format('woff2-variations'),
+       url('fonts/InterVariable-Italic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('fonts/JetBrainsMono.woff2') format('woff2-variations'),
+       url('fonts/JetBrainsMono.woff2') format('woff2');
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('fonts/JetBrainsMono-Italic.woff2') format('woff2-variations'),
+       url('fonts/JetBrainsMono-Italic.woff2') format('woff2');
+  font-weight: 100 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* ==== TIER 2 — ASK design language (palette values + named lavender-ASK) ==== */
+  /* ---------- Core set — backgrounds, wordmark, dark-mode text ---------- */
+  --ask-white:          #FFFFFF;   /* light-mode WORDMARK (brand mark) — not body text */
+  --ask-lavender-light: #E2D3F0;   /* light gradient, top-right; also the light browser / under-page edge */
+  --ask-lavender-dark:  #D4C6E1;   /* lavender-ASK — light gradient bottom-left + dark-mode text */
+  --ask-ink-light:      #201D26;   /* dark gradient, bottom-left */
+  --ask-ink-dark:       #0A090C;   /* dark gradient, top-right */
+
+  /* Named alias: #D4C6E1 is canonically "lavender-ASK". The --ask-lavender-dark
+     CSS variable name is retained for backwards compatibility; --ask-lavender-ask
+     is the canonical alias going forward. Both resolve to the same hex. */
+  --ask-lavender-ask:   #D4C6E1;
+
+  /* ---------- Foreground value (Tier-1 --fg-1 references this; role value, not a brand-named color) ---------- */
+  --ask-fg-light:       #6A637F;   /* default light-mode foreground — the approved dark purple (A-S-K.studio, diagrams, artifact templates) */
+
+  /* ---------- Surface (card / container fill) ---------- */
+  --ask-surface:        #BFB3D4;
+  --ask-surface-hover:  #C9BCDE;
+
+  /* ---------- UI accents (muted, secondary use) ---------- */
+  --ask-ui-accent-1:    #8B79A2;   /* muted plum */
+  --ask-ui-accent-2:    #AE87C2;   /* lavender-mid */
+
+  /* ---------- Emphasis accents (sparing — three only) ---------- */
+  --ask-emphasis-magenta: #FF00FF;
+  --ask-emphasis-violet:  #AA40FF;
+  --ask-emphasis-cyan:    #00BEFF;
+
+  /* ---------- State values (reserved — in the interface, the sanctioned semantic systems only) ----------
+     The physical colors the semantic systems bind, defined once here beside the emphasis
+     accents those systems also bind. Each system binds a physical value directly to its own
+     role: a shared value is a shared family, never a shared meaning. One value in both
+     themes; no theme block redefines them. They are NOT general UI, chrome, emphasis or
+     interaction color: in the interface a surface reaches them only through a semantic role
+     (--state-*, --evidence-*, --review-*, --assessment-*), whose system owns its meaning,
+     applicability and grammar. Brown is kept with no semantic assignment. They add
+     no hue to the palette above, and the emphasis accents stay three. Artwork may paint one as
+     an artwork color only where an ASK-approved artwork palette expressly includes it; artwork
+     palettes are not interface colors. */
+  --ask-state-value-green:         hsl(120, 95%, 60%);   /* #38FA38 — affirmative: earned · supported · accepted · favorable */
+  --ask-state-value-yellow:        hsl( 60, 95%, 60%);   /* #FAFA38 — qualified: partial · partially supported · caution */
+  --ask-state-value-orange:        hsl( 30, 100%, 50%);  /* #FF8000 — materially undermined: Evidence State weakened */
+  --ask-state-value-red:           hsl(  0, 95%, 60%);   /* #FA3838 — negative: deflated · contradicted · declined · adverse */
+  --ask-state-value-brown:         hsl( 21, 41.8%, 38%); /* #895538 — semantic assignment: Unassigned */
+  --ask-state-value-lavender-gray: hsl(264,  8%, 53%);   /* #857E91 — Evidence State not yet testable */
+
+  /* ==== TIER 1 — Foundation (semantic role tokens; gradient mechanism uses Tier 2 values) ==== */
+  /* ---------- Semantic — Light mode (default) ---------- */
+  --bg-from: var(--ask-lavender-dark);                /* bottom-left */
+  --bg-to:   var(--ask-lavender-light);               /* top-right */
+  --bg-gradient: linear-gradient(45deg, var(--bg-from) 0%, var(--bg-to) 100%);
+
+  --fg-1: var(--ask-fg-light);                        /* default light-mode foreground — the approved dark purple #6A637F */
+  --fg-2: #827399;                                    /* secondary text */
+  --fg-3: rgba(130, 115, 153, 0.62);                  /* tertiary / hint */
+  --fg-on-card: var(--fg-high-contrast);              /* fixed high-contrast foreground for the FIXED --surface-solid fill. Theme-invariant on purpose: --surface-solid does not flip, so a foreground that did would fail against it in one mode */
+  --fg-high-contrast: var(--ask-ink-light);           /* OPT-IN high-contrast role (#201D26). It never rebinds the general gradient-surface foreground roles — --fg-1/-2/-3 stay as approved — is never the default foreground, and is never selected by font size. A bounded element or region may opt in only once registered: approved uses are listed in README.md under "High-contrast foreground — registered uses", and a new one requires measured need, explicit ASK authorization, and registration there before merge */
+
+  --line-1: rgba(255, 255, 255, 0.45);                /* hairline divider */
+  --line-2: rgba(255, 255, 255, 0.22);                /* fainter rule */
+  --line-inverse: rgba(32, 29, 38, 0.16);
+
+  --surface-glass:   rgba(255, 255, 255, 0.14);       /* frosted card */
+  --surface-glass-2: rgba(255, 255, 255, 0.24);       /* frosted card, lifted */
+  --surface-solid:   var(--ask-surface);
+  --surface-hover:   var(--ask-surface-hover);
+
+  --shadow-sm: 0 1px 2px rgba(32, 29, 38, 0.06);
+  --shadow-md: 0 8px 24px rgba(32, 29, 38, 0.08);
+  --shadow-lg: 0 24px 60px rgba(32, 29, 38, 0.12);
+  --shadow-glow: 0 0 0 1px rgba(255,255,255,0.35), 0 8px 32px rgba(139,121,162,0.18);
+
+  /* ==== TIER 2 — Type choices (font families) ==== */
+  /* ---------- Type ---------- */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* ==== TIER 1 — Foundation (type scale, spacing, radii, motion) ==== */
+  /* Canonical scale: contrast is weight, not size. */
+  --fs-display: 96px;       /* hero only */
+  --fs-h1: 48px;
+  --fs-h2: 36px;
+  --fs-h3: 28px;
+  --fs-body: 24px;
+  --fs-small: 18px;
+  --fs-caption: 14px;
+
+  --fw-extralight: 200;
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  --lh-display: 1.02;
+  --lh-heading: 1.12;
+  --lh-body: 1.45;
+  --lh-tight: 1.2;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.08em;
+  --tracking-caption: 0.14em;
+  --tracking-display: -0.035em;
+
+  /* ---------- Spacing (4-px base) ---------- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+
+  /* ---------- Radii ---------- */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+  --dur-4: 720ms;
+}
+
+/* ==== TIER 1 — Foundation (dark-mode mechanism; references Tier 2 values) ==== */
+/* ---------- Dark mode ---------- */
+:root[data-theme="dark"],
+.theme-dark {
+  --bg-from: var(--ask-ink-light);                    /* bottom-left */
+  --bg-to:   var(--ask-ink-dark);                     /* top-right */
+  --bg-gradient: linear-gradient(45deg, var(--bg-from) 0%, var(--bg-to) 100%);
+
+  --fg-1: var(--ask-lavender-dark);
+  --fg-2: rgba(212, 198, 225, 0.72);
+  --fg-3: rgba(212, 198, 225, 0.48);
+
+  --line-1: rgba(212, 198, 225, 0.22);
+  --line-2: rgba(212, 198, 225, 0.10);
+  --line-inverse: rgba(212, 198, 225, 0.16);
+
+  --surface-glass:   rgba(212, 198, 225, 0.06);
+  --surface-glass-2: rgba(212, 198, 225, 0.10);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --shadow-glow: 0 0 0 1px rgba(212,198,225,0.18), 0 8px 32px rgba(0,0,0,0.6);
+}
+
+/* ==== TIER 1 — Foundation (auto dark-mode bridge: OS preference under no-explicit-theme guard; mirrors explicit dark-mode values) ==== */
+/* ---------- Dark mode — auto (OS preference) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --bg-from: var(--ask-ink-light);                    /* bottom-left */
+    --bg-to:   var(--ask-ink-dark);                     /* top-right */
+    --bg-gradient: linear-gradient(45deg, var(--bg-from) 0%, var(--bg-to) 100%);
+
+    --fg-1: var(--ask-lavender-dark);
+    --fg-2: rgba(212, 198, 225, 0.72);
+    --fg-3: rgba(212, 198, 225, 0.48);
+
+    --line-1: rgba(212, 198, 225, 0.22);
+    --line-2: rgba(212, 198, 225, 0.10);
+    --line-inverse: rgba(212, 198, 225, 0.16);
+
+    --surface-glass:   rgba(212, 198, 225, 0.06);
+    --surface-glass-2: rgba(212, 198, 225, 0.10);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+    --shadow-glow: 0 0 0 1px rgba(212,198,225,0.18), 0 8px 32px rgba(0,0,0,0.6);
+  }
+}
+
+/* ==== TIER 1 — Foundation (base resets, semantic typography, utilities; references Tier 2 type + role tokens) ==== */
+/* =========================================================================
+   Base resets + semantic typography
+   ========================================================================= */
+/* ---------- Browser / under-page edge — ROOT-ONLY ----------
+   The browser derives its under-page area (the over-scroll pocket above and
+   below the document) from a SOLID background colour, and its scrollbar and
+   form-control rendering from `color-scheme`. Both are page-wide, so both are
+   owned by the ROOT and nowhere else.
+
+   `--bg-edge` is the Tier-1 semantic role; it binds the existing palette values
+   and creates none. The base reset below paints it on `html` UNDER the gradient,
+   so nothing on the page changes visually — the gradient still covers the
+   viewport, and the solid only shows where the browser reaches past the document.
+
+   Root-scoped on purpose. The general dark-mode blocks above deliberately also
+   match a DESCENDANT `.theme-dark`, which is correct for local subtree theming
+   but cannot be correct here: custom properties inherit downward, so a
+   `.theme-dark` on `body` would resolve dark for the subtree while `html` — the
+   element that actually owns the canvas — kept the light edge, giving dark
+   content inside the root-owned browser edge. These selectors therefore match the root
+   only, and a descendant `.theme-dark` deliberately leaves the canvas alone. */
+:root {
+  --bg-edge: var(--ask-lavender-light);
+  color-scheme: light;
+}
+:root[data-theme="dark"],
+:root.theme-dark {
+  --bg-edge: var(--ask-ink-dark);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]):not(.theme-dark) {
+    --bg-edge: var(--ask-ink-dark);
+    color-scheme: dark;
+  }
+}
+
+html, body {
+  margin: 0;
+  /* LONGHAND, deliberately. The `background` shorthand resets background-color to
+     transparent, which is what left the canvas with no solid layer to derive the
+     edge from. Written as longhands so a later edit cannot silently undo it. */
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
+  color: var(--fg-1);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-extralight);
+  line-height: var(--lh-body);
+  letter-spacing: var(--tracking-normal);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+/* The root carries the solid edge; the body stays transparent so the root's
+   background is what propagates to the canvas. */
+html { background-color: var(--bg-edge); }
+/* On paper the body's field scrolls with the document. Fixed, Chrome positions
+   it against the printing window's viewport and paints it only in a strip that
+   wide on each sheet, so a window narrower than the printed column leaves a band
+   of the root's field beside it. Scrolling, it is one gradient the length of the
+   document, the same from any window. It applies only in print. */
+@media print { body { background-attachment: scroll; } }
+body { background-color: transparent; }
+
+h1, .h1 {
+  font-family: var(--font-sans);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-heading);
+  letter-spacing: var(--tracking-tight);
+  margin: 0 0 var(--space-5) 0;
+  color: var(--fg-1);
+  text-wrap: pretty;
+}
+
+h2, .h2 {
+  font-family: var(--font-sans);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-heading);
+  letter-spacing: var(--tracking-tight);
+  margin: 0 0 var(--space-4) 0;
+  color: var(--fg-1);
+  text-wrap: pretty;
+}
+
+h3, .h3 {
+  font-family: var(--font-sans);
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-light);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+  margin: 0 0 var(--space-3) 0;
+  color: var(--fg-1);
+}
+
+p, .body {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-extralight);
+  line-height: var(--lh-body);
+  margin: 0 0 var(--space-4) 0;
+  color: var(--fg-1);
+  text-wrap: pretty;
+}
+
+.small  { font-size: var(--fs-small); font-weight: var(--fw-light); }
+.caption{ font-size: var(--fs-caption); font-weight: var(--fw-regular); letter-spacing: var(--tracking-caption); text-transform: uppercase; color: var(--fg-2); }
+
+.display {
+  font-size: var(--fs-display);
+  font-weight: var(--fw-extralight);
+  line-height: var(--lh-display);
+  letter-spacing: var(--tracking-display);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-1);
+  transition: border-color var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+a:hover { border-bottom-color: currentColor; opacity: 0.92; }
+
+/* Mono is for code, technical and tabular data only. */
+code, kbd, pre, samp, .mono, [data-mono] {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  font-weight: var(--fw-light);
+}
+
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==== TIER 2 — ASK design language (gradient utility classes carry the canonical 45deg stops) ==== */
+/* =========================================================================
+   Utility — backgrounds
+   ========================================================================= */
+.bg-ask-light { background: linear-gradient(45deg, #D4C6E1 0%, #E2D3F0 100%); color: var(--fg-1); }
+.bg-ask-dark  { background: linear-gradient(45deg, #201D26 0%, #0A090C 100%); color: #D4C6E1; }
