@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_SETTINGS, createRound, formatAccuracy, comparableHistory, comparableForSettings,
-  loadSettings, saveSettings, loadHistory, saveSummary, clearHistory, saveSummarySafely, clearHistorySafely,
+  loadSettings, saveSettings, loadName, saveName, effectiveName, bestComparable,
 } from '../public/session.mjs';
+import { createRoundLog, scopedStorage } from '../public/round-log.mjs';
 
 const recordedDate = '2026-12-07T12:00:00.000Z';
 function fixture(settings) {
@@ -20,6 +21,8 @@ function memoryStorage() {
   const data = new Map();
   return {
     data,
+    get length() { return data.size; },
+    key(index) { return [...data.keys()][index] ?? null; },
     getItem(key) { return data.get(key) ?? null; },
     setItem(key, value) { data.set(key, value); },
     removeItem(key) { data.delete(key); },
@@ -197,81 +200,183 @@ test('score denominators exclude invalid and skipped answers and respect the tru
   assert.equal(formatAccuracy({ correct: 1, attempted: 1 }), '100%');
 });
 
-test('separate validated settings and idempotent bounded history contain only summaries', () => {
+function finalized(id, name = 'NoName', date = recordedDate) {
+  const r = createRound({ ...DEFAULT_SETTINGS, duration: '1' }, fixture, { id, name, date });
+  r.start(0);
+  return r.tick(60000).summary;
+}
+
+test('retains all summaries through reload, deduplicates IDs and stores no question detail', () => {
   const storage = memoryStorage();
-  assert.deepEqual(loadSettings(storage), DEFAULT_SETTINGS);
+  const log = createRoundLog(storage);
+  const rows = Array.from({ length: 13 }, (_, i) => finalized('r' + i, 'Practice', new Date(Date.UTC(2026, 11, 1 + i)).toISOString()));
+  for (const row of rows) {
+    assert.ok(log.save({ ...row, review: [{ answer: 'private draft' }] }));
+    assert.ok(log.save(row));
+  }
+  assert.deepEqual(createRoundLog(storage).snapshot(), { rows: rows.reverse(), readable: true, unsavedCount: 0 });
+  assert.equal([...storage.data.values()].some(s => s.includes('private draft') || s.includes('questionId')), false);
+});
+
+test('trims ordinary Unicode names, keeps case and captures local calendar at start', () => {
+  const storage = memoryStorage();
+  assert.equal(loadName(storage), '');
+  assert.ok(saveName('   Å, 真！   ', storage));
+  assert.equal(loadName(storage), 'Å, 真！');
+  assert.equal(effectiveName('  '), 'NoName');
+  const instant = new Date(2026, 11, 7, 23, 59, 59);
+  const row = finalized('overnight', '   Å, 真！   ', instant.toISOString());
+  assert.equal(row.localDate, '2026-12-07');
+  assert.equal(row.utcOffsetMinutes, 0 - instant.getTimezoneOffset());
+  assert.equal(row.name, 'Å, 真！');
+  assert.equal(finalized('blank', '   ').name, 'NoName');
+  assert.equal(row.date, instant.toISOString());
+  saveName('', storage);
+  assert.equal(loadName(storage), '');
+  assert.equal(row.name, 'Å, 真！');
+});
+
+test('migrates original summaries once, retaining source on quota failure and unknown attribution', () => {
+  const storage = memoryStorage();
+  const legacyKey = 'ask.mental-math.history.v1';
+  const legacy = ['first', 'second'].map(id => {
+    const { name, localDate, utcOffsetMinutes, ...old } = finalized(id);
+    return old;
+  });
+  const bytes = JSON.stringify(legacy);
+  storage.setItem(legacyKey, bytes);
+  const write = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (key.endsWith('second')) throw Error('quota');
+    write(key, value);
+  };
+  const log = createRoundLog(storage);
+  assert.equal(log.snapshot().rows.length, 2);
+  assert.equal(storage.getItem(legacyKey), bytes);
+  storage.setItem = write;
+  for (const [i, row] of log.snapshot().rows.entries()) {
+    assert.deepEqual(row, { ...legacy[i], name: null, localDate: null, utcOffsetMinutes: null });
+  }
+  assert.equal(storage.getItem(legacyKey), null);
+  assert.equal(log.clear(), true);
+  storage.setItem(legacyKey, bytes); // A still-open pre-upgrade tab.
+  assert.deepEqual(createRoundLog(storage).snapshot().rows, []);
+});
+
+test('settings and name survive a targeted clear; fixture label, log and preferences stay separate', () => {
+  const storage = memoryStorage();
+  const scoped = scopedStorage('review:', storage);
+  const practice = createRoundLog(storage);
+  const review = createRoundLog(scoped);
   const settings = { ...DEFAULT_SETTINGS, mode: 'estimation' };
+  assert.deepEqual(loadSettings(storage), DEFAULT_SETTINGS);
   assert.ok(saveSettings(settings, storage));
-  assert.deepEqual(loadSettings(storage), settings);
   assert.equal(saveSettings({ ...settings, duration: '99' }, storage), false);
-  for (let i = 0; i < 12; i++) {
-    const r = round({ duration: '1' }, 'r' + i);
-    r.start(100);
-    const events = [r.tick(60100), r.finish(60101), r.pause(60102)];
-    assert.equal(events.filter((e) => e.kind === 'finished').length, 1);
-    assert.ok(saveSummary({ ...r.summary, review: [{ answer: 'private draft' }] }, storage));
-    assert.ok(saveSummary(r.summary, storage));
-  }
-  const history = loadHistory(storage);
-  assert.equal(history.length, 10);
-  assert.deepEqual(history.map((r) => r.id), Array.from({ length: 10 }, (_, i) => 'r' + (11 - i)));
-  assert.equal([...storage.data.values()].some((s) => s.includes('private draft') || s.includes('questionId')), false);
-  assert.ok(clearHistory(storage));
-  assert.equal(loadHistory(storage).length, 0);
+  saveName('A', storage);
+  saveName('B', scoped);
+  practice.save(finalized('practice'));
+  review.save(finalized('review'));
+  assert.deepEqual(practice.snapshot().rows.map(row => row.id), ['practice']);
+  assert.deepEqual(review.snapshot().rows.map(row => row.id), ['review']);
+  assert.ok(practice.clear());
+  assert.deepEqual(practice.snapshot().rows, []);
+  assert.equal(review.snapshot().rows.length, 1);
   assert.deepEqual(loadSettings(storage), settings);
+  assert.deepEqual(loadSettings(scoped), DEFAULT_SETTINGS);
+  assert.equal(loadName(storage), 'A');
+  assert.equal(loadName(scoped), 'B');
 });
 
-test('storage denials, quota errors and incompatible/corrupt settings leave practice usable', () => {
-  const unavailable = {
-    getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); }, removeItem() { throw Error('blocked'); },
-  };
-  const r = round();
-  r.start(100);
-  r.finish(200);
-  assert.deepEqual(loadSettings(unavailable), DEFAULT_SETTINGS);
-  assert.deepEqual(loadHistory(unavailable), []);
-  assert.equal(saveSettings(DEFAULT_SETTINGS, unavailable), false);
-  assert.equal(saveSummary(r.summary, unavailable), false);
-  assert.equal(clearHistory(unavailable), false);
+test('denied reads retain last known saved rounds; quota failures remain exportable in this tab', () => {
   const storage = memoryStorage();
-  storage.setItem = () => { throw Error('quota exceeded'); };
-  assert.equal(saveSummary(r.summary, storage), false);
-  for (const bad of ['{', '{"duration":"3","mode":"absent"}']) {
-    assert.deepEqual(loadSettings({ getItem: () => bad }), DEFAULT_SETTINGS);
-  }
-  assert.deepEqual(loadHistory({ getItem: () => '[null,{},12]' }), []);
-  assert.equal(r.state, 'results');
-  assert.equal(r.review.length, 1);
+  const log = createRoundLog(storage);
+  const first = finalized('first'), second = finalized('second');
+  assert.ok(log.save(first));
+  const write = storage.setItem, read = storage.getItem;
+  storage.setItem = () => { throw Error('denied'); };
+  assert.equal(log.save(second), false);
+  assert.equal(log.save(second), false);
+  assert.deepEqual(log.snapshot(), { rows: [first, second], unsavedCount: 1, readable: true });
+  storage.getItem = () => { throw Error('denied'); };
+  assert.deepEqual(log.snapshot(), { rows: [first, second], unsavedCount: 1, readable: false });
+  assert.equal(log.clear(), false);
+  assert.equal(log.snapshot().rows.length, 2);
+  assert.equal(saveSettings(DEFAULT_SETTINGS, storage), false);
+  assert.equal(saveName('X', storage), false);
+  assert.deepEqual(loadSettings(storage), DEFAULT_SETTINGS);
+  assert.equal(loadName(storage), '');
+  const blocked = createRoundLog(storage);
+  assert.equal(blocked.save(second), false);
+  assert.equal(blocked.snapshot().unsavedCount, 1);
+  assert.equal(blocked.clear(), true);
+  assert.deepEqual(blocked.snapshot().rows, []);
+  storage.getItem = read;
+  storage.setItem = write;
+  assert.equal(createRoundLog(storage).snapshot().rows.length, 1);
+  assert.ok(log.save(second));
+  assert.equal(log.snapshot().unsavedCount, 0);
+  assert.ok(log.clear());
 });
 
-test('separate tabs save and reset under the same origin lock', async () => {
+test('different tab IDs cannot overwrite each other without Web Locks and clear rotates unsaved rows', () => {
   const storage = memoryStorage();
-  const pending = [];
-  const locks = {
-    request(name, fn) {
-      return new Promise((resolve) => pending.push({ name, release: () => resolve(fn()) }));
-    },
+  const tabA = createRoundLog(storage), tabB = createRoundLog(storage);
+  const write = storage.setItem;
+  let interleave = true;
+  storage.setItem = (key, value) => {
+    if (interleave) {
+      interleave = false;
+      tabB.save(finalized('b'));
+    }
+    write(key, value);
   };
-  const finalized = (id) => {
-    const r = round({}, id);
-    r.start(0);
-    return r.finish(5000).summary;
+  tabA.save(finalized('a'));
+  assert.deepEqual(tabB.snapshot().rows.map(row => row.id), ['a', 'b']);
+  storage.setItem = () => { throw Error('denied'); };
+  tabB.save(finalized('temporary'));
+  storage.setItem = write;
+  assert.ok(tabA.clear());
+  assert.deepEqual(tabB.snapshot(), { rows: [], unsavedCount: 0, readable: true });
+  assert.ok(tabB.save(finalized('after-clear')));
+  assert.deepEqual(tabA.snapshot().rows.map(row => row.id), ['after-clear']);
+});
+
+test('clear overtaking a save prevents resurrection even after reload', () => {
+  const storage = memoryStorage();
+  const a = createRoundLog(storage), b = createRoundLog(storage);
+  a.save(finalized('previous'));
+  const write = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (key.endsWith('.racing')) {
+      storage.setItem = write;
+      assert.ok(b.clear());
+    }
+    write(key, value);
   };
-  const a = saveSummarySafely(finalized('tab-a'), storage, locks);
-  const b = saveSummarySafely(finalized('tab-b'), storage, locks);
-  const clear = clearHistorySafely(storage, locks);
-  assert.equal(new Set(pending.map((operation) => operation.name)).size, 1);
-  assert.equal(loadHistory(storage).length, 0);
-  pending[0].release();
-  assert.equal(await a, true);
-  pending[1].release();
-  assert.equal(await b, true);
-  assert.deepEqual(loadHistory(storage).map((row) => row.id), ['tab-b', 'tab-a']);
-  pending[2].release();
-  assert.equal(await clear, true);
-  assert.equal(loadHistory(storage).length, 0);
-  const blocked = { request: async () => { throw Error('Lock denied'); } };
-  assert.equal(await saveSummarySafely(finalized('tab-c'), storage, blocked), false);
+  assert.equal(a.save(finalized('racing')), false);
+  assert.deepEqual(a.snapshot().rows, []);
+  assert.deepEqual(createRoundLog(storage).snapshot().rows, []);
+});
+
+test('full storage allows clearing existing records when the generation marker first needs space', () => {
+  const storage = memoryStorage();
+  const log = createRoundLog(storage);
+  log.save(finalized('existing'));
+  const write = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (storage.length && !storage.data.has(key)) throw new DOMException('full', 'QuotaExceededError');
+    write(key, value);
+  };
+  assert.ok(log.clear());
+  assert.deepEqual(log.snapshot().rows, []);
+});
+
+test('malformed preferences and summaries do not prevent practice', () => {
+  const storage = memoryStorage();
+  storage.setItem('ask.mental-math.settings.v1', '{');
+  storage.setItem('ask.mental-math.history.v1', '[null,{},12]');
+  assert.deepEqual(loadSettings(storage), DEFAULT_SETTINGS);
+  assert.deepEqual(createRoundLog(storage).snapshot().rows, []);
 });
 
 test('comparable history requires matched settings, tolerance, versions, completion, and no pause', () => {
@@ -291,4 +396,62 @@ test('comparable history requires matched settings, tolerance, versions, complet
   for (const invalid of [{ ...s, paused: true }, { ...s, status: 'early-ended' }, { ...s, status: 'untimed' }]) {
     assert.deepEqual(comparableHistory(invalid, [s]), []);
   }
+});
+
+test('best ranks by correct per active minute, then accuracy, across all rounds of the same name', () => {
+  const base = finalized('base', 'A');
+  const row = (id, name, correct, incorrect) => ({ ...base, id, name, correct, incorrect,
+    attempted: correct + incorrect, accuracy: correct + incorrect ? 100 * correct / (correct + incorrect) : null,
+    correctPerMinute: correct, questionsPerMinute: correct + incorrect });
+  const best = row('best', 'A', 12, 0);
+  const history = [row('quick', 'A', 11, 20), row('tie', 'A', 12, 1),
+    row('legacy', null, 95, 0), row('case', 'a', 98, 0), row('other', 'B', 99, 0),
+    ...Array.from({ length: 10 }, (_, i) => row('more' + i, 'A', 4, 0)), best];
+  assert.equal(bestComparable(base.settings, history, '  A  '), best);
+  assert.equal(bestComparable(base.settings, history, ''), null);
+  assert.equal(bestComparable(base.settings, history, 'Nonexistent'), null);
+});
+
+test('physical deletion denial after clear never makes a retired row exportable', () => {
+  const storage = memoryStorage();
+  const log = createRoundLog(storage);
+  log.save(finalized('old'));
+  const remove = storage.removeItem;
+  storage.removeItem = () => { throw Error('denied'); };
+  assert.equal(log.clear(), true);
+  assert.deepEqual(log.snapshot(), { rows: [], unsavedCount: 0, readable: true, cleanupPending: true });
+  storage.removeItem = remove;
+  assert.deepEqual(log.snapshot(), { rows: [], unsavedCount: 0, readable: true });
+  assert.equal([...storage.data.keys()].some(key => key.endsWith('.old')), false);
+});
+
+test('save overtaken by clear never reintroduces its row as unsaved if deletion is denied', () => {
+  const storage = memoryStorage();
+  const a = createRoundLog(storage), b = createRoundLog(storage);
+  const write = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (key.endsWith('.racing')) {
+      storage.setItem = write;
+      assert.ok(b.clear());
+      storage.removeItem = () => { throw Error('denied'); };
+    }
+    write(key, value);
+  };
+  assert.equal(a.save(finalized('racing')), false);
+  assert.deepEqual(a.snapshot(), { rows: [], unsavedCount: 0, readable: true, cleanupPending: true });
+});
+
+test('a reader yields on repeated generation changes and recovers on the next stable snapshot', () => {
+  const storage = memoryStorage();
+  const log = createRoundLog(storage);
+  log.save(finalized('before'));
+  const read = storage.getItem;
+  let versions = 0;
+  storage.getItem = key => key.endsWith('.generation') ? 'epoch-' + (versions++) : read(key);
+  const snapshot = log.snapshot();
+  assert.equal(snapshot.readable, false);
+  assert.deepEqual(snapshot.rows, []);
+  assert.ok(versions < 10);
+  storage.getItem = read;
+  assert.deepEqual(log.snapshot().rows.map(row => row.id), ['before']);
 });
