@@ -54,11 +54,22 @@
 }
 
 .mm-settings-grid legend,
+.mm-field-label,
 .mm-answer-label {
   padding: 0;
   margin: 0 0 var(--space-2);
   font: var(--fw-medium) var(--fs-small) / var(--lh-tight) var(--font-sans);
   color: var(--fg-1);
+}
+
+.mm-name-field {
+  display: grid;
+  max-inline-size: 18rem;
+}
+
+.mm-name-field input {
+  inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .mm-choices,
@@ -97,7 +108,8 @@
   margin: 0;
 }
 
-.mm-setup-footer button:disabled {
+.mm-setup-footer button:disabled,
+#export-history:disabled {
   cursor: default;
   opacity: .55;
 }
@@ -332,14 +344,16 @@
   font-size: var(--fs-body);
 }
 
-.mm-history-head {
+.mm-history-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: start;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-3) var(--space-4);
+  margin-block: var(--space-3);
 }
 
+.mm-export label,
 .mm-history-head p,
 #history-empty,
 .mm-best,
@@ -386,6 +400,12 @@
   line-height: var(--lh-body);
   font-size: var(--fs-caption);
   color: var(--fg-2);
+}
+
+.mm-history-list p,
+.mm-best,
+#results-label {
+  overflow-wrap: anywhere;
 }
 
 .mm-history-list p:first-child {

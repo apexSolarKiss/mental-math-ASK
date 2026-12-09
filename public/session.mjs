@@ -12,7 +12,7 @@ const OPTIONS = {
 };
 const SCORING_VERSION = 1;
 const SETTINGS_KEY = 'ask.mental-math.settings.v1';
-const HISTORY_KEY = 'ask.mental-math.history.v1';
+const NAME_KEY = 'ask.mental-math.name.v1';
 
 function toleranceFor(settings) {
   return settings.mode === 'estimation' ? 0.2 : 0;
@@ -45,9 +45,11 @@ export function formatAccuracy(summary) {
 }
 
 /** A round owns a question stream. Supply a single elapsed-time clock, in ms, to all events. */
-export function createRound(settings, nextQuestion, { id = globalThis.crypto.randomUUID(), date = new Date().toISOString() } = {}) {
+export function createRound(settings, nextQuestion, { id = globalThis.crypto.randomUUID(), date, name } = {}) {
   if (!validSettings(settings)) throw new TypeError('Invalid round settings');
   settings = Object.freeze(copySettings(settings));
+  name = effectiveName(name);
+  let calendar;
   const durationMs = settings.duration === 'untimed' ? null : Number(settings.duration) * 60000;
   const review = [];
   let questionNumber = 0;
@@ -108,7 +110,7 @@ export function createRound(settings, nextQuestion, { id = globalThis.crypto.ran
     const correct = count('correct');
     const incorrect = count('incorrect');
     summary = Object.freeze({
-      id, date, settings, status, paused: wasPaused, activeMs, wallMs,
+      id, name, ...calendar, settings, status, paused: wasPaused, activeMs, wallMs,
       correct, incorrect, skipped: count('skipped'), unanswered: 1,
       ...metrics(correct, incorrect, activeMs),
       tolerance: toleranceFor(settings),
@@ -142,7 +144,7 @@ export function createRound(settings, nextQuestion, { id = globalThis.crypto.ran
   }
 
   return {
-    settings,
+    settings, name,
     get state() { return state; },
     get question() { return question; },
     get review() { return review.slice(); },
@@ -150,6 +152,10 @@ export function createRound(settings, nextQuestion, { id = globalThis.crypto.ran
     time,
     start(now) {
       if (state !== 'setup') return { kind: 'ignored' };
+      const instant = date === undefined ? new Date() : new Date(date);
+      const utcOffsetMinutes = 0 - instant.getTimezoneOffset();
+      const localClock = new Date(instant.getTime() + utcOffsetMinutes * 60000);
+      calendar = { date: instant.toISOString(), localDate: localClock.toISOString().slice(0, 10), utcOffsetMinutes };
       startedAt = segmentStart = lastEvent = clock(now);
       deadline = durationMs === null ? null : now + durationMs;
       state = 'running';
@@ -210,8 +216,24 @@ export function saveSettings(settings, storage) {
   } catch { return false; }
 }
 
+export function effectiveName(input) {
+  return (typeof input === 'string' ? input.trim() : '') || 'NoName';
+}
+
+export function loadName(storage) {
+  try { return (storage ?? globalThis.localStorage).getItem(NAME_KEY) ?? ''; }
+  catch { return ''; }
+}
+
+export function saveName(input, storage) {
+  try {
+    (storage ?? globalThis.localStorage).setItem(NAME_KEY, String(input ?? '').trim());
+    return true;
+  } catch { return false; }
+}
+
 // Whitelist summary fields. Neither the current prompt nor review detail enters storage.
-function readSummary(value) {
+export function readSummary(value) {
   if (!value || !validSettings(value.settings) || typeof value.id !== 'string' || !value.id ||
       typeof value.date !== 'string' || !Number.isFinite(Date.parse(value.date)) ||
       !['completed', 'early-ended', 'untimed'].includes(value.status) || typeof value.paused !== 'boolean' ||
@@ -222,56 +244,14 @@ function readSummary(value) {
   const { id, date, status, paused, activeMs, wallMs, correct, incorrect, skipped, unanswered,
     tolerance, generatorVersion, scoringVersion } = value;
   return {
-    id, date, settings: copySettings(value.settings), status, paused, activeMs, wallMs,
+    id, date,
+    name: typeof value.name === 'string' && value.name.trim() ? value.name.trim() : null,
+    localDate: typeof value.localDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.localDate) ? value.localDate : null,
+    utcOffsetMinutes: Number.isInteger(value.utcOffsetMinutes) && Math.abs(value.utcOffsetMinutes) < 1440 ? value.utcOffsetMinutes : null,
+    settings: copySettings(value.settings), status, paused, activeMs, wallMs,
     correct, incorrect, skipped, unanswered, ...metrics(correct, incorrect, activeMs),
     tolerance, generatorVersion, scoringVersion,
   };
-}
-
-function retained(storage) {
-  const rows = safeRead(storage, HISTORY_KEY);
-  if (!Array.isArray(rows)) return [];
-  return rows.map(readSummary).filter(Boolean).slice(0, 10);
-}
-
-export function loadHistory(storage) {
-  try { return retained(storage ?? globalThis.localStorage); } catch { return []; }
-}
-
-export function saveSummary(summary, storage) {
-  const row = readSummary(summary);
-  if (!row) return false;
-  try {
-    storage ??= globalThis.localStorage;
-    const history = retained(storage);
-    if (history.some((item) => item.id === row.id)) return true;
-    storage.setItem(HISTORY_KEY, JSON.stringify([row, ...history].slice(0, 10)));
-    return true;
-  } catch { return false; }
-}
-
-export function clearHistory(storage) {
-  try {
-    (storage ?? globalThis.localStorage).removeItem(HISTORY_KEY);
-    return true;
-  } catch { return false; }
-}
-
-// The list update and reset are both read/write decisions about one origin's history.
-// Serialize them across tabs when the browser supplies a Web Lock.
-async function withHistoryLock(operation, locks) {
-  try {
-    locks ??= globalThis.navigator?.locks;
-    return locks ? await locks.request(HISTORY_KEY, operation) : operation();
-  } catch { return false; }
-}
-
-export function saveSummarySafely(summary, storage, locks) {
-  return withHistoryLock(() => saveSummary(summary, storage), locks);
-}
-
-export function clearHistorySafely(storage, locks) {
-  return withHistoryLock(() => clearHistory(storage), locks);
 }
 
 function eligible(row) {
@@ -279,7 +259,7 @@ function eligible(row) {
 }
 
 function matching(profile, history) {
-  return history.filter((row) => eligible(row) &&
+  return history.filter((row) => eligible(row) && profile.name != null && row.name === profile.name &&
     Object.keys(OPTIONS).every((key) => row.settings[key] === profile.settings[key]) &&
     row.tolerance === profile.tolerance && row.generatorVersion === profile.generatorVersion &&
     row.scoringVersion === profile.scoringVersion);
@@ -289,10 +269,20 @@ export function comparableHistory(summary, history) {
   return eligible(summary) ? matching(summary, history) : [];
 }
 
-export function comparableForSettings(settings, history) {
+export function comparableForSettings(settings, history, name) {
   if (!validSettings(settings) || settings.duration === 'untimed') return [];
   return matching({
-    settings, tolerance: toleranceFor(settings),
+    settings, name: effectiveName(name), tolerance: toleranceFor(settings),
     generatorVersion: GENERATOR_VERSION, scoringVersion: SCORING_VERSION,
   }, history);
+}
+
+export function bestComparable(settings, history, name) {
+  return comparableForSettings(settings, history, name).reduce((best, row) => {
+    if (!best || row.correctPerMinute > best.correctPerMinute ||
+        (row.correctPerMinute === best.correctPerMinute && (row.accuracy ?? -1) > (best.accuracy ?? -1))) {
+      return row;
+    }
+    return best;
+  }, null);
 }

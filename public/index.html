@@ -100,6 +100,10 @@
                   <label class="surface-choice-label"><input type="radio" name="duration" value="untimed"><span class="surface-choice">Untimed</span></label>
                 </div>
               </fieldset>
+              <div class="mm-name-field">
+                <label class="mm-field-label" for="player-name">Name (optional)</label>
+                <input class="surface-input surface-attention-edge" id="player-name" type="text" placeholder="NoName" autocomplete="off" spellcheck="false" dir="auto">
+              </div>
             </div>
           </div>
           <div class="mm-setup-footer">
@@ -173,23 +177,35 @@
         </div>
         <details class="mm-review">
           <summary>Review this round</summary>
-          <p class="mm-setting-hint">Reloading keeps round summaries. This question-by-question review is available until you leave the result.</p>
+          <p class="mm-setting-hint">This question-by-question review is available until you leave the result.</p>
           <ol id="question-review"></ol>
         </details>
       </section>
 
       <section class="mm-history" id="history" aria-labelledby="history-heading">
         <header class="mm-history-head">
-          <div>
-            <h2 id="history-heading" tabindex="-1">Recent rounds</h2>
-            <p id="history-intro">Up to ten round summaries are kept in this browser.</p>
-          </div>
-          <button class="surface-action surface-action--secondary" id="reset-history" type="button" hidden>Clear history</button>
+          <h2 id="history-heading" tabindex="-1">Saved rounds</h2>
+          <p id="history-intro">0 rounds saved</p>
         </header>
+        <div class="mm-history-actions">
+          <div class="mm-export">
+            <div class="mm-inline-actions">
+              <label for="export-format">Format</label>
+              <select class="surface-select" id="export-format">
+                <option value="txt">TXT</option>
+                <option value="csv" selected>CSV</option>
+                <option value="json">JSON</option>
+              </select>
+              <button class="surface-action" id="export-history" type="button" aria-describedby="export-help" disabled>Export all rounds</button>
+            </div>
+            <p class="mm-setting-hint" id="export-help">Includes all saved names and dates. Exporting keeps your rounds.</p>
+          </div>
+          <button class="surface-action surface-action--secondary" id="reset-history" type="button" hidden>Clear saved rounds</button>
+        </div>
         <div class="mm-clear-prompt" id="clear-prompt" hidden>
-          <p>Clear the round summaries in this browser?</p>
+          <p id="clear-history-prompt">Clear all saved rounds in this browser?</p>
           <div class="mm-inline-actions">
-            <button class="surface-action" id="confirm-clear" type="button">Clear</button>
+            <button class="surface-action" id="confirm-clear" type="button" aria-describedby="clear-history-prompt">Clear</button>
             <button class="surface-action surface-action--secondary" id="cancel-clear" type="button">Cancel</button>
           </div>
         </div>

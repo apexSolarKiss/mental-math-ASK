@@ -1,8 +1,10 @@
 import { makeGenerator, withSuffix } from "./math.mjs";
 import {
-  createRound, DEFAULT_SETTINGS, loadSettings, saveSettings, loadHistory,
-  saveSummarySafely, clearHistorySafely, comparableForSettings, formatAccuracy,
+  createRound, DEFAULT_SETTINGS, loadSettings, saveSettings,
+  loadName, saveName, effectiveName, bestComparable, formatAccuracy,
 } from "./session.mjs";
+import { createRoundLog, scopedStorage } from "./round-log.mjs";
+import { makeExport } from "./exports.mjs";
 
 const byId = (id) => document.getElementById(id);
 const setup = byId("setup");
@@ -30,16 +32,19 @@ const fixtures = {
 const requestedFixture = new URLSearchParams(location.search).get("fixture");
 const fixture = Object.hasOwn(fixtures, requestedFixture) ? requestedFixture : null;
 // A seeded review round does not enter the same history or settings as ordinary practice.
-const storage = fixture ? {
-  getItem: (key) => window.localStorage.getItem("review:" + key),
-  setItem: (key, value) => window.localStorage.setItem("review:" + key, value),
-  removeItem: (key) => window.localStorage.removeItem("review:" + key),
-} : undefined;
-
+const storage = fixture ? scopedStorage("review:") : undefined;
 const settings = fixture ?
   { ...DEFAULT_SETTINGS, ...loadSettings(storage), ...fixtures[fixture] } :
   loadSettings();
-let history = loadHistory(storage);
+const log = createRoundLog(storage);
+const playerName = byId("player-name");
+const exportButton = byId("export-history");
+const resetHistory = byId("reset-history");
+playerName.value = loadName(storage);
+let history;
+let historyNotice = "";
+let unsavedResultId;
+let confirmedCount;
 let round;
 let fixturePending = Boolean(fixture);
 let advancing = false;
@@ -58,7 +63,16 @@ function now() {
 }
 
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
-const dateTime = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const dateTime = new Intl.DateTimeFormat(undefined, {
+  year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC",
+});
+
+function historyDate(item) {
+  const instant = Date.parse(item.date);
+  if (item.utcOffsetMinutes === null) return dateTime.format(instant) + " UTC";
+  // Format the clock recorded at Start, even on a later visit from another time zone.
+  return dateTime.format(instant + item.utcOffsetMinutes * 60_000);
+}
 
 function announce(message) {
   byId("announcements").textContent = message;
@@ -227,31 +241,64 @@ function renderReview(summary) {
   }));
 }
 
-function renderBest(values) {
+function renderBest() {
+  const isResult = !results.hidden;
+  const name = isResult ? round.name : effectiveName(playerName.value);
+  const values = isResult ? round.settings : readSettings();
+  const best = bestComparable(values, history.rows, name);
   const bestView = byId("history-best");
-  const best = comparableForSettings(values, history).reduce((leader, item) => {
-    if (item.questionsPerMinute === null) return leader;
-    if (!leader || item.questionsPerMinute > leader.questionsPerMinute) return item;
-    if (item.questionsPerMinute === leader.questionsPerMinute && item.accuracy > leader.accuracy) return item;
-    return leader;
-  }, null);
   bestView.hidden = !best;
   if (best) {
     const heading = document.createElement("strong");
-    heading.textContent = "Best comparable speed";
-    bestView.replaceChildren(heading, " · " + rate(best.questionsPerMinute) + " questions/min · " +
-      formatAccuracy(best) + " accuracy among retained rounds with these settings.");
+    heading.textContent = "Best with these settings";
+    bestView.replaceChildren(heading, " · " + name + " · " + rate(best.correctPerMinute) +
+      " correct/min · " + formatAccuracy(best) + " accuracy");
   }
 }
 
-function renderHistory(values) {
-  byId("history-empty").hidden = history.length > 0;
-  byId("reset-history").hidden = history.length === 0;
-  byId("history-list").replaceChildren(...history.map((item) => {
+function roundCount(count) {
+  return count + (count === 1 ? " round" : " rounds");
+}
+
+function renderHistory() {
+  history = log.snapshot();
+  const { rows, unsavedCount, readable } = history;
+  const count = rows.length;
+  const saved = count - unsavedCount;
+  const latest = rows.slice(0, 10);
+  const storageMessage = byId("storage-message");
+  storageMessage.hidden = !unsavedResultId || results.hidden;
+  if (!storageMessage.hidden) {
+    storageMessage.textContent = rows.some(row => row.id === unsavedResultId)
+      ? "This round is only in this tab. Export it before reloading."
+      : "This round was cleared from the log.";
+  }
+  const scope = [roundCount(saved) + (readable ? " saved" : " previously read from storage")];
+  if (unsavedCount) scope.push(roundCount(unsavedCount) + " only in this tab");
+  if (count) scope.push("showing latest " + latest.length);
+  byId("history-intro").textContent = scope.join(" · ");
+  const warnings = [];
+  if (!readable) warnings.push("Browser storage cannot be read. Export includes the rounds available in this tab.");
+  if (unsavedCount) warnings.push("Export before reloading to keep the rounds held only in this tab.");
+  if (history.cleanupPending) warnings.push("The log was cleared. This browser will retry removing the old storage entries.");
+  if (historyNotice) warnings.push(historyNotice);
+  const message = byId("history-message");
+  message.textContent = warnings.join(" ");
+  message.hidden = !warnings.length;
+  byId("history-empty").hidden = count > 0;
+  exportButton.disabled = count === 0;
+  resetHistory.hidden = count === 0;
+  if (count === 0) clearPrompt.hidden = true;
+  if (!clearPrompt.hidden) {
+    confirmedCount = count;
+    byId("clear-history-prompt").textContent = "Clear all " + roundCount(count) +
+      " and their personal bests? Your name and settings will be kept.";
+  }
+  byId("history-list").replaceChildren(...latest.map((item) => {
     const row = document.createElement("li");
-    const date = dateTime.format(new Date(item.date));
+    const date = historyDate(item);
     row.append(
-      paragraph(settingsLabel(item.settings)),
+      paragraph((item.name ?? "Unlabeled (legacy)") + " · " + settingsLabel(item.settings)),
       paragraph(date + " · " + roundStatus(item) + " · " +
         formatAccuracy(item) + " accuracy · " + rate(item.questionsPerMinute) + " questions/min"),
       paragraph(durationText(item.activeMs) + " active · " + durationText(item.wallMs) + " wall · " +
@@ -260,17 +307,16 @@ function renderHistory(values) {
     );
     return row;
   }));
-  renderBest(values);
+  renderBest();
 }
 
 function showResults() {
   clearInterval(clockInterval);
   advancing = false;
-  const completedRound = round;
-  const summary = completedRound.summary;
+  const summary = round.summary;
   const message = byId("storage-message");
   message.hidden = true;
-  byId("results-label").textContent = roundStatus(summary) + " · " + settingsLabel(summary.settings);
+  byId("results-label").textContent = summary.name + " · " + roundStatus(summary) + " · " + settingsLabel(summary.settings);
   byId("score-accuracy").textContent = formatAccuracy(summary);
   byId("score-speed").textContent = rate(summary.questionsPerMinute);
   byId("score-correct-speed").textContent = rate(summary.correctPerMinute);
@@ -281,14 +327,10 @@ function showResults() {
   byId("results-heading").focus();
   announce("Round ended. " + formatAccuracy(summary) + " accuracy. " +
     rate(summary.questionsPerMinute) + " questions per minute.");
-  saveSummarySafely(summary, storage).then((saved) => {
-    history = loadHistory(storage);
-    renderHistory(results.hidden ? readSettings() : round.settings);
-    if (round !== completedRound || results.hidden || saved) return;
-    message.textContent = "This result could not be saved in this browser.";
-    message.hidden = false;
-    announce(message.textContent);
-  });
+  historyNotice = "";
+  unsavedResultId = log.save(summary) ? undefined : summary.id;
+  renderHistory();
+  if (unsavedResultId) announce(message.textContent);
 }
 
 function handle(outcome) {
@@ -330,7 +372,10 @@ function startRound(values, replay = false) {
   const selectedFixture = !replay && fixtureMatches(values) ? fixture : undefined;
   if (selectedFixture) fixturePending = false;
   saveSettings(values, storage);
-  round = createRound(values, makeGenerator(values, { fixture: selectedFixture }));
+  const name = replay ? round.name : effectiveName(playerName.value);
+  if (!replay) saveName(playerName.value, storage);
+  clearPrompt.hidden = true;
+  round = createRound(values, makeGenerator(values, { fixture: selectedFixture }), { name });
   hiddenPause = false;
   answer.value = "";
   setError("");
@@ -389,10 +434,12 @@ byId("practice").addEventListener("keydown", (event) => {
   }
 });
 
+playerName.addEventListener("input", renderBest);
+playerName.addEventListener("change", () => saveName(playerName.value, storage));
 settingsForm.addEventListener("change", () => {
   const values = readSettings();
   saveSettings(values, storage);
-  renderBest(values);
+  renderBest();
 });
 settingsForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -440,35 +487,57 @@ byId("replay").addEventListener("click", () => {
 });
 byId("change-settings").addEventListener("click", () => {
   showSettings(round.settings);
-  renderBest(round.settings);
   showOnly("setup");
+  renderHistory();
   byId("setup-heading").focus();
 });
 
-const resetHistory = byId("reset-history");
+exportButton.addEventListener("click", () => {
+  const { rows } = log.snapshot();
+  if (!rows.length) {
+    renderHistory();
+    return;
+  }
+  const file = makeExport(rows, byId("export-format").value, { review: Boolean(fixture) });
+  const url = URL.createObjectURL(new Blob([file.text], { type: file.mime }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = file.filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Allow the browser's download handoff to finish before releasing the snapshot.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  announce("Export requested for " + roundCount(rows.length) + ".");
+});
+
 resetHistory.addEventListener("click", () => {
   clearPrompt.hidden = false;
-  byId("confirm-clear").focus();
+  renderHistory();
+  if (!clearPrompt.hidden) byId("confirm-clear").focus();
 });
 byId("cancel-clear").addEventListener("click", () => {
   clearPrompt.hidden = true;
   resetHistory.focus();
 });
-byId("confirm-clear").addEventListener("click", async (event) => {
-  const control = event.currentTarget;
-  if (control.disabled) return;
-  control.disabled = true;
-  const cleared = await clearHistorySafely(storage);
-  control.disabled = false;
-  const message = byId("history-message");
-  message.textContent = cleared ? "" : "Recent rounds could not be cleared.";
-  message.hidden = cleared;
-  if (cleared) history = loadHistory(storage);
+byId("confirm-clear").addEventListener("click", () => {
+  if (clearPrompt.hidden) return;
+  if (log.snapshot().rows.length !== confirmedCount) {
+    renderHistory();
+    announce("The round count changed. Review the updated count.");
+    return;
+  }
+  const cleared = log.clear();
+  historyNotice = cleared ? "" : "Could not clear the saved rounds. Try again when browser storage is available.";
   clearPrompt.hidden = true;
-  renderHistory(readSettings());
-  if (cleared) byId("history-heading").focus();
-  else resetHistory.focus();
-  announce(cleared ? "Recent rounds cleared." : message.textContent);
+  if (cleared) unsavedResultId = undefined;
+  renderHistory();
+  if (cleared) {
+    byId("history-heading").focus();
+  } else {
+    resetHistory.focus();
+  }
+  announce(cleared ? (history.readable ? "Round log cleared." : "Cleared the rounds available in this tab.") : historyNotice);
 });
 
 document.addEventListener("visibilitychange", () => {
@@ -480,16 +549,14 @@ document.addEventListener("freeze", autoPause);
 window.addEventListener("pagehide", autoPause);
 window.addEventListener("pageshow", updateClock);
 window.addEventListener("focus", updateClock);
-window.addEventListener("storage", () => {
-  history = loadHistory(storage);
-  renderHistory(results.hidden ? readSettings() : round.settings);
-});
+window.addEventListener("storage", renderHistory);
+window.addEventListener("pageshow", renderHistory);
 
 if (fixture) {
   const fixtureNote = byId("fixture-note");
-  fixtureNote.textContent = "Review mode. The first matching round opens with a fixed question. Review history is separate.";
+  fixtureNote.textContent = "Review mode. The first matching round opens with a fixed question. Review rounds and exports are separate from ordinary practice.";
   fixtureNote.hidden = false;
 }
 showSettings(settings);
-renderHistory(settings);
+renderHistory();
 byId("start").disabled = false;
