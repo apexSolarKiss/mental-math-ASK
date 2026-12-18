@@ -1,6 +1,6 @@
 # Design system dependencies
 
-Mental Math vendors the following bytes from [design-system-ASK at 9602e216](https://github.com/apexSolarKiss/design-system-ASK/tree/9602e2164d021f86a6cde1a8c4642002698c3538). The shell mark and browser icons are the app’s contextual ASK identity assignment. Fonts carry their own OFL files.
+Mental Math vendors the following bytes from [design-system-ASK at 633c187d](https://github.com/apexSolarKiss/design-system-ASK/tree/633c187df3715e1d226a400175817da6728a50c7). The shell mark and browser icons are the app’s contextual ASK identity assignment. Fonts carry their own OFL files.
 
 | Upstream path | Local path | SHA-256 |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Mental Math vendors the following bytes from [design-system-ASK at 9602e216](htt
 | `surface-input.css` | `public/ds/surface-input.css` | `0c17c01a64c842397d2283a8c292592083096e174e16b64cb034f99f8f5b9116` |
 | `surface-panel.css` | `public/ds/surface-panel.css` | `883e24ac5407a4fe24f9149b0d8964a06995cc88b6b6150b1a1bdfd9aee2976e` |
 | `surface-cta.css` | `public/ds/surface-cta.css` | `42bda0503a7f218fa74dac9cb047a2b35bf8af9992f599c4bffde9e46ef2985b` |
-| `patterns/surface-shell/surface-shell.css` | `public/ds/patterns/surface-shell/surface-shell.css` | `2c9bbe388396f88198a08140758832ec09452a68addacce49f275728343559d3` |
+| `patterns/surface-shell/surface-shell.css` | `public/ds/patterns/surface-shell/surface-shell.css` | `8b2f2d51655b4ef103eef1947eaa2386e5f07562a05c2909fb9f3281f5a06f75` |
 | `patterns/surface-shell/surface-shell.js` | `public/ds/patterns/surface-shell/surface-shell.js` | `a69b9de1d5b316ab8ee37f2670f61284dac5f84be2ba43c522bdc2e2d6f8d5e9` |
 | `patterns/surface-shell/surface-shell.template.html` | `public/ds/patterns/surface-shell/surface-shell.template.html` | `9fab10a625cec1e0764f16ec40affe4b26a8333aefcb45f470b1623c338ee9f0` |
 | `assets/logo-ASK-white.png` | `public/ds/assets/logo-ASK-white.png` | `ae791a21988e0617637a7be4009d594be1ffd93fb0307a8ac1726944e109a698` |
@@ -25,4 +25,4 @@ Mental Math vendors the following bytes from [design-system-ASK at 9602e216](htt
 | `favicon.ico` | `public/favicon.ico` | `6e34ba4e8ce3519aac8e244ac456c4523dd238237f8ac6104708e0b8e1ca6c1d` |
 | `apple-touch-icon.png` | `public/apple-touch-icon.png` | `e2fc718650c99c9e610ad232a30dcf9308dcd5223094e06f04eeb502f2313b5d` |
 | `LICENSE` | `public/ds/LICENSE` | `8188fe74beac4005f834721ae459e84909cd42c55554549ad750f50fcfc20801` |
-| `NOTICE` | `public/ds/NOTICE` | `1affa2ca45f19297087762cb3dc53ce51a58747bb9f63c89494b1ab3459ba1ce` |
+| `NOTICE` | `public/ds/NOTICE` | `5eb2565892170d71b79cbe36d035433b32153314961a161f39dc15abfb468253` |
